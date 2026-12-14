@@ -59,7 +59,7 @@ export function makeFinSage(config, ctx) {
     if (!desc) return { ok: false, error: 'Enter a description.' };
     if (!isFinite(amount) || amount <= 0) return { ok: false, error: 'Enter a positive amount.' };
     if (Number(txLimit.remaining()) <= 0) {
-      return { ok: false, error: 'Transaction limit reached for this month (up to ' + txLimit.max + '). Pro removes the limit \u2014 coming soon.' };
+      return { ok: false, error: 'Transaction limit reached for this month (up to ' + txLimit.max + '). Pro removes the limit.' };
     }
     const row = {
       date: String(rec.date || new Date().toISOString().slice(0, 10)),
@@ -189,8 +189,8 @@ export function makeFinSage(config, ctx) {
     if (!ctx.settings || !ctx.gemini) return { ok: false, error: 'AI is not configured.' };
     const key = ctx.settings.getKey() || '';
     if (!key) return { ok: false, error: 'No API key. Add your key in Settings first.' };
-    if (!aiLimit.canUse()) {
-      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit \u2014 coming soon.' };
+    if (!ctx.pro.isPro() && !aiLimit.canUse()) {
+      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit.' };
     }
     const dataUrl = await fileToDataUrl(file);
     const b64 = String(dataUrl).split(',')[1] || '';
@@ -211,8 +211,8 @@ export function makeFinSage(config, ctx) {
     if (!ctx.settings || !ctx.gemini) return { ok: false, error: 'AI is not configured.' };
     const key = ctx.settings.getKey() || '';
     if (!key) return { ok: false, error: 'No API key. Add your key in Settings first.' };
-    if (!aiLimit.canUse()) {
-      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit \u2014 coming soon.' };
+    if (!ctx.pro.isPro() && !aiLimit.canUse()) {
+      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit.' };
     }
     let dataUrl;
     try {
@@ -425,7 +425,7 @@ export function makeFinSage(config, ctx) {
       '<div class="panel narrow">' +
         '<h2>Budget</h2>' +
         '<div class="row between"><p class="muted small" data-x="limits"></p>' +
-        '<button class="ghost" data-x="upgrade" disabled title="Paddle checkout is configured at release">Upgrade to Pro ($24.99) \u2014 coming soon</button></div>' +
+        '<button class="ghost" data-x="upgrade">Upgrade to Pro ($24.99)</button></div>' +
       '</div>' +
       '<div class="panel narrow add-form">' +
         '<h3>Add transaction</h3>' +
@@ -471,6 +471,8 @@ export function makeFinSage(config, ctx) {
       '<div class="panel narrow"><h3>Transactions</h3><div data-x="list"></div></div>';
 
     const q = (x) => el.querySelector('[data-x="' + x + '"]');
+    const upgradeBtn = el.querySelector('[data-x="upgrade"]');
+    if (upgradeBtn) upgradeBtn.addEventListener('click', () => ctx.pro && ctx.pro.openCheckout());
 
     q('add').addEventListener('click', async () => {
       const status = q('status');
